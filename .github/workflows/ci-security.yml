@@ -18,3 +18,41 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Semgrep scan
+        run: |
+          mkdir -p reports
+          semgrep scan \
+            --config p/php \
+            --config p/security-audit \
+            --exclude vendor \
+            --exclude "*.min.js" \
+            --metrics=off \
+            --sarif-output=reports/semgrep.sarif \
+            --json-output=reports/semgrep.json \
+            app/
+
+      - name: Resume des resultats
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("reports/semgrep.json"))
+          c = collections.Counter(r["extra"]["severity"] for r in d["results"])
+          print("Findings Semgrep :", dict(c) or "aucun")
+          PY
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-reports
+          path: reports/
