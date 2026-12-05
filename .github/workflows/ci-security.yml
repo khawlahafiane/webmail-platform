@@ -56,3 +56,40 @@ jobs:
         with:
           name: semgrep-reports
           path: reports/
+
+  sca:
+    name: SCA (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trivy scan des dependances
+        run: |
+          mkdir -p reports
+          docker run --rm \
+            -v "$PWD:/work" \
+            aquasec/trivy:0.58.0 fs \
+              --scanners vuln \
+              --format json \
+              --output /work/reports/trivy-fs.json \
+              /work/app
+
+      - name: Resume des resultats
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("reports/trivy-fs.json"))
+          c = collections.Counter()
+          for r in d.get("Results", []):
+              for v in r.get("Vulnerabilities") or []:
+                  c[v["Severity"]] += 1
+          print("Vulnerabilites Trivy :", dict(c) or "aucune")
+          PY
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-reports
+          path: reports/
