@@ -1,0 +1,10 @@
+title = "webmail-platform gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux positifs verifies : bibliotheques tierces minifiees"
+paths = [
+  '''app/plugins/enigma/openpgp\.min\.js''',
+]
