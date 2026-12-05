@@ -93,3 +93,45 @@ jobs:
         with:
           name: trivy-reports
           path: reports/
+
+  build:
+    name: Build + scan image (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build de l'image
+        run: docker build -t webmail:${{ github.sha }} .
+
+      - name: Trivy scan de l'image
+        run: |
+          mkdir -p reports
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/reports:/reports" \
+            aquasec/trivy:0.58.0 image \
+              --scanners vuln \
+              --ignore-unfixed \
+              --format json \
+              --output /reports/trivy-image.json \
+              webmail:${{ github.sha }}
+
+      - name: Resume des resultats
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("reports/trivy-image.json"))
+          c = collections.Counter()
+          for r in d.get("Results", []):
+              for v in r.get("Vulnerabilities") or []:
+                  c[v["Severity"]] += 1
+          print("Vulnerabilites image :", dict(c) or "aucune")
+          PY
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-image-reports
+          path: reports/
