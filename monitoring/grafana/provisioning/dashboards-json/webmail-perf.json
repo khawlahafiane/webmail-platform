@@ -61,7 +61,7 @@
       "id": 7, "type": "timeseries", "title": "Memoire des conteneurs",
       "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [ { "refId": "A", "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\"})", "legendFormat": "{{name}}" } ],
+      "targets": [ { "refId": "A", "expr": "topk(5, sum by (id) (container_memory_working_set_bytes{id=~\".*docker.*\"}))", "legendFormat": "{{id}}" } ],
       "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] }
     },
     {
@@ -73,3 +73,4 @@
     }
   ]
 }
+
