@@ -1,0 +1,31 @@
+services:
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: tempo
+    user: "0"
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    volumes:
+      - ./monitoring/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+    networks: [webmail-net]
+
+  synthetic:
+    image: python:3.12-slim
+    container_name: synthetic
+    command: >-
+      sh -c "pip install --no-cache-dir -q requests==2.32.3
+      opentelemetry-sdk==1.27.0 opentelemetry-exporter-otlp-proto-http==1.27.0
+      && python /app/synthetic.py"
+    environment:
+      TARGET: http://roundcube
+    volumes:
+      - ./monitoring/synthetic:/app:ro
+    depends_on: [tempo]
+    networks: [webmail-net]
+
+volumes:
+  tempo-data:
+
+networks:
+  webmail-net:
+    external: true
