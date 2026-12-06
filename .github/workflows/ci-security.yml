@@ -166,3 +166,67 @@ jobs:
           name: baseline
           path: security/baseline.json
           if-no-files-found: ignore
+
+  dast:
+    name: Deploiement test + DAST (OWASP ZAP)
+    runs-on: ubuntu-latest
+    needs: [gate]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deployer l'environnement de test
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
+
+      - name: Attendre que le webmail reponde
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:8081/ > /dev/null; then
+              echo "Webmail pret"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Webmail injoignable"
+          docker compose logs
+          exit 1
+
+      - name: Scan ZAP (baseline)
+        run: |
+          mkdir -p reports
+          docker run --rm --network host -u root \
+            -v "$PWD/reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8081 \
+              -r zap.html -J zap.json -I
+
+      - name: Resume des resultats
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("reports/zap.json"))
+          names = {"3": "HIGH", "2": "MEDIUM", "1": "LOW", "0": "INFO"}
+          c = collections.Counter()
+          for s in d.get("site", []):
+              for a in s.get("alerts", []):
+                  c[names.get(a["riskcode"], "?")] += 1
+          print("Alertes ZAP :", dict(c) or "aucune")
+          for s in d.get("site", []):
+              for a in s.get("alerts", []):
+                  print(" -", names.get(a["riskcode"], "?"), a["name"])
+          PY
+
+      - name: Publier les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-reports
+          path: reports/
+
+      - name: Logs en cas d'echec
+        if: failure()
+        run: docker compose logs
+
+      - name: Detruire l'environnement de test
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml down -v

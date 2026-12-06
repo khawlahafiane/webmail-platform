@@ -1,0 +1,4 @@
+services:
+  roundcube:
+    image: webmail:ci
+    build: .
