@@ -1,0 +1,17 @@
+{
+  "semgrep": {
+    "php.lang.security.curl-ssl-verifypeer-off.curl-ssl-verifypeer-off|app/plugins/password/drivers/cpanel.php": 1,
+    "php.lang.security.curl-ssl-verifypeer-off.curl-ssl-verifypeer-off|app/plugins/password/drivers/directadmin.php": 1,
+    "php.lang.security.curl-ssl-verifypeer-off.curl-ssl-verifypeer-off|app/plugins/password/drivers/plesk.php": 1,
+    "php.lang.security.injection.echoed-request.echoed-request|app/installer/config.php": 6,
+    "php.lang.security.injection.echoed-request.echoed-request|app/installer/test.php": 7,
+    "php.lang.security.injection.echoed-request.echoed-request|app/program/actions/contacts/export.php": 1,
+    "php.lang.security.injection.printed-request.printed-request|app/program/actions/mail/get.php": 1
+  },
+  "trivy-fs": {
+    "CVE-2026-69246|guzzlehttp/guzzle": 1
+  },
+  "trivy-image": {
+    "CVE-2026-69246|guzzlehttp/guzzle": 1
+  }
+}
