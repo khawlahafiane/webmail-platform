@@ -1,0 +1,60 @@
+groups:
+  - name: webmail
+    rules:
+      - alert: WebmailHorsLigne
+        expr: probe_success{job="blackbox-webmail"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Webmail hors ligne"
+
+      - alert: WebmailLent
+        expr: probe_duration_seconds{job="blackbox-webmail"} > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Temps de reponse du webmail superieur a 1 s"
+
+      - alert: WebmailErreurHttp
+        expr: probe_http_status_code{job="blackbox-webmail"} >= 500
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le webmail repond avec une erreur HTTP 5xx"
+
+      - alert: CpuEleve
+        expr: 100 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU superieur a 80 %"
+
+      - alert: MemoireElevee
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memoire superieure a 85 %"
+
+      - alert: CollecteurArrete
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Un collecteur de metriques ne repond plus"
+
+  - name: pipeline
+    rules:
+      - alert: QualityGateBloque
+        expr: webmail_ci_gate_passed{instance="main"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Le quality gate a bloque le dernier pipeline sur main"
