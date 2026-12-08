@@ -52,9 +52,10 @@ groups:
   - name: pipeline
     rules:
       - alert: QualityGateBloque
-        expr: webmail_ci_gate_passed{instance="main"} == 0
+        expr: webmail_ci_gate_passed == 0
         for: 1m
         labels:
           severity: critical
         annotations:
           summary: "Le quality gate a bloque le dernier pipeline sur main"
+

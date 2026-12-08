@@ -2,3 +2,5 @@
 *.log
 reports/
 node_modules/
+monitoring/alertmanager/discord_webhook
+monitoring/alertmanager/alertmanager.yml
